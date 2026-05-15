@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Dahlia National Television</title>
+<style>
+:root {
+    --dntv-blue: #0A2A7C;
+    --dntv-cyan: #2CA8E0;
+    --dntv-red: #E1261C;
+    --dntv-yellow: #F5B500;
+    --dntv-green: #22c55e
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    background: #272727;
+    color: white;
+    font-family: 'Segoe UI', Arial;
+    min-height: 100vh;
+    position: relative;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(10, 168, 224, 0.2) 0%, transparent 70%);
+    animation: bgPulse 10s ease-in-out infinite;
+    pointer-events: none;
+    z-index: -1;
+}
+
+@keyframes bgPulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+}
+
+.tv-header { background: black; border-bottom: 2px solid #0B3D80; padding: 5px 4px; display: flex; align-items: center; justify-content: space-between; }
+
+.dntv-logo {
+    font-family: 'Arial Black', sans-serif;
+    text-transform: uppercase;
+}
+
+.dntv-title {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+}
+
+.dntv-title span {
+    margin-left: 10px;
+    color: #F5B500;
+    text-shadow: 
+        0 0 8px rgba(245, 181, 0, 0.9),
+        0 0 16px rgba(245, 181, 0, 0.7),
+        0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+.dntv-title .word-national {
+    margin: 0 0.2em 0 10px;
+}
+
+.dntv-tagline {
+    font-size: 5px;
+    font-weight: 600;
+    color: white;
+    margin: 4px 0 0 10px;
+    letter-spacing: 2px;
+    text-shadow: 
+        0 0 6px rgba(245, 181, 0, 0.7),
+        0 1px 3px rgba(0, 0, 0, 0.9);
+    opacity: 0.9;
+}
+
+#liveClock { font-family: monospace; font-size: 9px; background: white; color: black; padding: 4px 8px; border-radius: 10px; margin-right: 10px; }
+
+.player-container { max-width: 1200px; margin: 24px auto; padding: 0 20px; }
+
+.status-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.85rem; color: #999; }
+
+.onair-badge { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.4); backdrop-filter: blur(10px); padding: 6px 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.5); }
+
+.led { width: 8px; height: 8px; border-radius: 50%; background: #444; transition: all 0.3s; }
+
+.led.active { background: var(--dntv-green); box-shadow: 0 0 12px var(--dntv-green); }
+
+.ch-display { background: rgba(1,0,0,0.4); backdrop-filter: blur(10px); padding: 6px 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); font-weight: 600; letter-spacing: 0.5px; font-size: 0.75rem; }
+
+.monitor { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 16px; overflow: hidden; position: relative; box-shadow: 0 20px 40px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); }
+
+.media-wrapper {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 1;
+    transition: opacity 0.15s;
+}
+
+.media-wrapper.active {
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 10;
+}
+
+.media-wrapper video,.media-wrapper iframe,.media-wrapper audio { width: 100%; height: 100%; display: block; border: 0; }
+
+.media-wrapper video { object-fit: cover; }
+
+.aptv-watermark { position: absolute; bottom: 16px; right: 20px; font-size: 0.9rem; font-weight: 700; color: rgba(255,255,255,0.25); letter-spacing: 2px; z-index: 5; pointer-events: none; }
+
+.control-bar { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(0deg, rgba(0,0,0,0.8) 0%, transparent 100%); padding: 40px 16px 12px; display: flex; align-items: center; gap: 12px; opacity: 0; transition: opacity 0.3s; z-index: 10; pointer-events: none; }
+
+.control-bar.show { opacity: 1; pointer-events: auto; }
+
+.monitor:hover.control-bar { opacity: 1; pointer-events: auto; }
+
+.ctrl-btn { background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.2); color: white; width: 36px; height: 36px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1rem; transition: all 0.2s; backdrop-filter: blur(10px); }
+
+.ctrl-btn:hover { background: rgba(0,255,255,0.25); }
+
+.ctrl-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.volume-slider { width: 80px; height: 4px; background: rgba(255,255,255,0.3); border-radius: 10px; outline: none; -webkit-appearance: none; }
+
+.volume-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; background: white; border-radius: 50%; cursor: pointer; }
+
+.channel-bar { margin-top: 20px; background: rgba(0,0,0,0.3); backdrop-filter: blur(20px); border-radius: 16px; padding: 16px; border: 1px solid rgba(34,197,94,0.08); }
+
+.channel-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr; gap: 10px; }
+
+.ch-btn { background: rgba(0,255,255,0.05); border: 1px solid rgba(0,255,255,0.1); color: #aaa; padding: 14px 6px; border-radius: 12px; font-family: 'Segoe UI', sans-serif; cursor: pointer; transition: all 0.2s ease; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+
+.ch-btn:hover { background: rgba(34,197,94,0.1); border-color: rgba(34,197,94,0.2); transform: translateY(-2px); }
+
+.ch-btn.ch-num { font-size: 0.7rem; font-weight: 700; color: var(--dntv-green); opacity: 0.7; }
+
+.ch-btn.ch-name { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.3px; line-height: 1.1; }
+
+.ch-btn.active { background: linear-gradient(135deg, var(--dntv-green), green); border-color: var(--dntv-green); color: white; box-shadow: 0 4px 20px rgba(34,197,94,0.4); }
+
+.ch-btn.active.ch-num { color: white; opacity: 1; }
+
+@media (max-width: 768px) {
+ 
+  .channel-grid { grid-template-columns: repeat(3, 1fr); }
+  
+  .ch-btn { padding: 10px 4px; }
+  
+  .ch-btn.ch-name { font-size: 0.65rem; }
+  
+  .ch-display { font-size: 0.7rem; }
+}
+
+.media-wrapper.radio-ui {
+    background: linear-gradient(135deg, #1a1a2e 0%, #0f172a 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.radio-display {
+    text-align: center;
+    padding: 40px;
+    background: rgba(0,0,0,0.4);
+    border: 2px solid var(--dntv-cyan);
+    border-radius: 20px;
+    box-shadow: 0 0 40px rgba(44,168,224,0.3), inset 0 0 20px rgba(0,0,0,0.5);
+    backdrop-filter: blur(10px);
+    position: relative;
+}
+
+.radio-header {
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    color: var(--dntv-cyan);
+    margin-bottom: 12px;
+    font-weight: 700;
+}
+
+.radio-station {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--dntv-yellow);
+    margin-bottom: 8px;
+    font-family: 'Noto Serif', serif;
+    text-shadow: 0 0 20px rgba(245,181,0,0.5);
+}
+
+.radio-frequency {
+    font-family: monospace;
+    font-size: 1.1rem;
+    color: var(--dntv-green);
+    margin-bottom: 20px;
+    letter-spacing: 2px;
+}
+
+.radio-led {
+    width: 12px;
+    height: 12px;
+    background: var(--dntv-red);
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    box-shadow: 0 0 20px var(--dntv-red);
+    animation: radioBlink 1.5s infinite;
+}
+
+@keyframes radioBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+}
+
+/* Animated sound waves */
+.radio-wave {
+    display: flex;
+    justify-content: center;
+    align-items: end;
+    gap: 4px;
+    height: 30px;
+}
+
+.radio-wave span {
+    width: 4px;
+    background: var(--dntv-cyan);
+    border-radius: 2px;
+    animation: wave 1.2s infinite ease-in-out;
+}
+
+.radio-wave span:nth-child(1) { height: 10px; animation-delay: 0s; }
+.radio-wave span:nth-child(2) { height: 20px; animation-delay: 0.3s; }
+.radio-wave span:nth-child(3) { height: 15px; animation-delay: 0.6s; }
+.radio-wave span:nth-child(4) { height: 25px; animation-delay: 0.9s; }
+
+@keyframes wave {
+    0%, 100% { transform: scaleY(0.5); opacity: 0.5; }
+    50% { transform: scaleY(1); opacity: 1; }
+}
+
+
+</style>
+</head>
+<body>
+<header class="tv-header">
+<div class="dntv-logo">
+    <div class="dntv-title">
+        <span class="word-dahlia">DAHLIA</span>
+        <span class="word-national">National</span>
+        <span class="word-television">Television</span>
+    </div>
+    <p class="dntv-tagline">The Dahlian State Broadcast Network</p>
+</div>
+    </div>
+    <div id="liveClock">00:00:00 PHT</div>
+</header>
+<div class="player-container">
+    <div class="status-bar">
+        <div class="onair-badge">
+            <div class="led" id="onAirLed"></div>
+            <span id="onAirText">STANDBY</span>
+        </div>
+        <div class="ch-display" id="chDisplay">CH 1: DS News</div>
+    </div>
+    <div class="monitor" id="monitor">
+        <div class="media-wrapper" data-ch="ch01"></div>
+        <div class="media-wrapper" data-ch="ch02"></div>
+        <div class="media-wrapper" data-ch="ch03"></div>
+        <div class="media-wrapper" data-ch="ch04"></div>
+        <div class="media-wrapper" data-ch="ch05"></div>
+        <div class="media-wrapper" data-ch="ch06"></div>
+        <div class="media-wrapper" data-ch="ch07"></div>
+        <div class="media-wrapper" data-ch="ch08"></div>
+        <div class="media-wrapper" data-ch="ch09"></div>
+        <div class="media-wrapper" data-ch="ch10"></div>
+        <div class="media-wrapper" data-ch="ch11"></div>
+       <div class="media-wrapper" data-ch="ch12"></div>
+        <div class="media-wrapper" data-ch="ch13"></div>
+       <div class="control-bar"
+        id="controlBar">
+            <button class="ctrl-btn" id="muteBtn" title="Mute/Unmute">🔇</button>
+            <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.05" value="1">
+            <div style="flex:1"></div>
+            <button class="ctrl-btn" id="fsBtn" title="Fullscreen">⛶</button>
+        </div>
+    </div>
+    <div class="channel-bar">
+        <div class="channel-grid">
+            <button class="ch-btn active" data-ch="ch01" data-num="01" data-name="Dahlian State News">
+                <span class="ch-num">01</span>
+                <span class="ch-name">DS News</span>
+            </button>
+            <button class="ch-btn" data-ch="ch02" data-num="02" data-name="Vatican TV">
+                <span class="ch-num">02</span>
+                <span class="ch-name">Vatican TV</span>
+            </button>
+            <button class="ch-btn" data-ch="ch03" data-num="03" data-name="Cocomelon">
+                <span class="ch-num">03</span>
+                <span class="ch-name">Cocomelon</span>
+            </button>
+            <button class="ch-btn" data-ch="ch04" data-num="04" data-name="NASA TV">
+                <span class="ch-num">04</span>
+                <span class="ch-name">NASA TV</span>
+            </button>
+            <button class="ch-btn" data-ch="ch05" data-num="05" data-name="Presidential Information Office">
+                <span class="ch-num">05</span>
+                <span class="ch-name">P.I.O.</span>
+            </button>
+            <button class="ch-btn" data-ch="ch06" data-num="06" data-name="Radio Veritas">
+                <span class="ch-num">06</span>
+                <span class="ch-name">Radio Veritas</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+function updateClock() {
+    const now = new Date();
+    const time = now.toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour12: true });
+    document.getElementById('liveClock').textContent = `${time} PHT`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+const APTV_CHANNELS = {
+    ch01: { name: "DS News", type: "video", playlist: ["la_mentira.mp4","f1_sound.mp4"], currentIndex: 0 },
+    ch02: { name: "Vatican TV", type: "video", playlist: ["high_cortisol.mp4","f1_sound.mp4"], currentIndex: 0 },
+    ch03: { name: "Cocomelon", type: "audio", playlist: ["high_cortisol.mp4","eyes_without_a_face.mp3"], currentIndex: 0 },
+    ch04: { name: "NASA TV", type: "audio", playlist: ["eyes_without_a_face.mp3"], currentIndex: 0 },
+    ch05: { name: "Presidential Information Office", type: "audio", playlist: ["eyes_without_a_face.mp3"], currentIndex: 0 },
+    ch06: { name: "Radio Veritas", type: "audio", playlist: ["ocean_deep.mp3"], currentIndex: 0 }
+};
+
+let currentChannel = 'ch01';
+const players = {};
+const pollers = {};
+const onAirLed = document.getElementById('onAirLed');
+const onAirText = document.getElementById('onAirText');
+const chDisplay = document.getElementById('chDisplay');
+const muteBtn = document.getElementById('muteBtn');
+const volumeSlider = document.getElementById('volumeSlider');
+const fsBtn = document.getElementById('fsBtn');
+const monitor = document.getElementById('monitor');
+const controlBar = document.getElementById('controlBar');
+let controlsTimeout;
+let userInteracted = false;
+monitor.addEventListener('click', (e) => {
+    if (!userInteracted) {
+        userInteracted = true;
+        Object.keys(players).forEach(k => {
+            if (players[k] && players[k].muted!== undefined) {
+                players[k].muted = (k!== currentChannel);
+                players[k].volume = volumeSlider.value;
+            }
+        });
+        updateMuteIcon();
+    }
+    if (e.target.closest('.ctrl-btn') || e.target.closest('.volume-slider')) return;
+    controlBar.classList.add('show');
+    clearTimeout(controlsTimeout);
+    controlsTimeout = setTimeout(() => controlBar.classList.remove('show'), 3000);
+});
+
+function setStandby() {
+    onAirLed.classList.remove('active');
+    onAirText.textContent = 'STANDBY';
+}
+
+function setOnAir() {
+    onAirLed.classList.add('active');
+    onAirText.textContent = 'ON AIR';
+}
+
+function startPoller(chKey) {
+    if (pollers[chKey]) clearInterval(pollers[chKey]);
+    const ch = APTV_CHANNELS[chKey];
+    if (ch.type!== 'video' && ch.type!== 'audio') return;
+
+    pollers[chKey] = setInterval(() => {
+        const player = players[chKey];
+        if (!player ||!player.duration) return;
+
+        if (player.paused &&!player.ended && player.readyState > 2) {
+            player.play().catch(()=>{});
+        }
+
+        if (player.currentTime >= player.duration - 0.15) {
+            clearInterval(pollers[chKey]);
+            nextTrack(chKey);
+        }
+    }, 250);
+}
+
+function createPlayer(chKey) {
+    const ch = APTV_CHANNELS[chKey];
+    const wrapper = document.querySelector(`.media-wrapper[data-ch="${chKey}"]`);
+    if (!wrapper) return;
+    wrapper.innerHTML = '';
+    const src = ch.playlist[ch.currentIndex];
+    let player;
+
+    if (ch.type === 'video' || ch.type === 'audio') {
+        player = document.createElement(ch.type);
+        player.src = src;
+        player.playsinline = true;
+        player.muted = true; // MNTV: Start muted for autoplay
+        player.autoplay = true;
+        player.preload = 'auto';
+
+        player.addEventListener('loadedmetadata', () => {
+            player.play().catch(e => console.log(chKey, 'blocked:', e));
+            startPoller(chKey);
+        });
+
+        if (ch.type === 'audio') { 
+    wrapper.classList.add('radio-ui'); // add class instead of inline style
+    wrapper.innerHTML = `
+        <div class="radio-display">
+            <div class="radio-header">AUDIO BROADCAST MODE</div>
+            <div class="radio-station">${ch.name}</div>
+            <div class="radio-led"></div>
+            <div class="radio-wave">
+                <span></span><span></span>
+            </div>
+        </div>
+    `;
+}
+    } else if (ch.type === 'youtube') {
+        player = document.createElement('iframe');
+        player.src = `https://www.youtube.com/embed/${src}?autoplay=1&mute=1&controls=0&loop=1&playlist=${src}&playsinline=1`;
+        player.allow = "autoplay; encrypted-media";
+        player.allowFullscreen = true;
+    } else if (ch.type === 'iframe') {
+        player = document.createElement('iframe');
+        player.src = src;
+    }
+
+    players[chKey] = player;
+    wrapper.appendChild(player);
+    return player;
+}
+
+function initPlayers() {
+    Object.keys(APTV_CHANNELS).forEach(key => createPlayer(key));
+}
+
+function nextTrack(chKey) {
+    const ch = APTV_CHANNELS[chKey];
+    ch.currentIndex = (ch.currentIndex + 1) % ch.playlist.length;
+    createPlayer(chKey);
+    if (currentChannel === chKey && userInteracted) {
+        players[chKey].muted = false;
+        setOnAir();
+    }
+}
+
+function switchChannel(channelKey) {
+    Object.keys(APTV_CHANNELS).forEach(key => {
+        const player = players[key];
+        if (player && player.muted!== undefined) {
+            player.muted = (key!== channelKey) ||!userInteracted;
+            if (player.paused) player.play().catch(()=>{});
+        }
+    });
+
+    document.querySelectorAll('.media-wrapper').forEach(w => w.classList.remove('active'));
+    const activeWrapper = document.querySelector(`.media-wrapper[data-ch="${channelKey}"]`);
+    if (activeWrapper) activeWrapper.classList.add('active');
+
+    const ch = APTV_CHANNELS[channelKey];
+    const player = players[channelKey];
+
+    if (!ch ||!ch.playlist ||!ch.playlist[ch.currentIndex]) {
+        setStandby();
+        muteBtn.disabled = true;
+        volumeSlider.disabled = true;
+        return;
+    }
+
+    if ((ch.type === 'video' || ch.type === 'audio') && player) {
+        player.volume = volumeSlider.value;
+        if (userInteracted) player.muted = false;
+        player.play().then(setOnAir).catch(setStandby);
+        muteBtn.disabled = false;
+        volumeSlider.disabled = false;
+    } else {
+        setOnAir();
+        muteBtn.disabled = true;
+        volumeSlider.disabled = true;
+    }
+    updateMuteIcon();
+}
+
+muteBtn.onclick = () => {
+    userInteracted = true;
+    const player = players[currentChannel];
+    if (player && player.muted!== undefined) {
+        player.muted =!player.muted;
+        updateMuteIcon();
+    }
+};
+
+function updateMuteIcon() {
+    const player = players[currentChannel];
+    if (player && player.muted!== undefined) {
+        if (player.muted || player.volume === 0) {
+            muteBtn.textContent = '🔇';
+        } else if (player.volume < 0.5) {
+            muteBtn.textContent = '🔉';
+        } else {
+            muteBtn.textContent = '🔊';
+        }
+    } else {
+        muteBtn.textContent = '🔊';
+    }
+}
+
+volumeSlider.oninput = (e) => {
+    userInteracted = true;
+    const player = players[currentChannel];
+    if (player && player.muted!== undefined) {
+        player.volume = e.target.value;
+        player.muted = e.target.value == 0;
+        updateMuteIcon();
+    }
+};
+
+fsBtn.onclick = () => {
+!document.fullscreenElement? monitor.requestFullscreen() : document.exitFullscreen();
+};
+
+document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'KeyM' &&!muteBtn.disabled) muteBtn.click();
+    if (e.code === 'KeyF') fsBtn.click();
+});
+
+document.querySelectorAll('.ch-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const ch = btn.dataset.ch;
+        const num = btn.dataset.num;
+        const name = btn.dataset.name;
+        document.querySelectorAll('.ch-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentChannel = ch;
+        chDisplay.textContent = `CH ${num} — ${name}`;
+        switchChannel(ch);
+    });
+});
+
+initPlayers();
+switchChannel('ch01');
+</script>
+</body>
+</html>
