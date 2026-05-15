@@ -295,8 +295,7 @@ body::before {
         <div class="channel-grid">
             <button class="ch-btn active" data-ch="ch01" data-num="01" data-name="Dahlian State News">
                 <span class="ch-num">01</span>
-                <span class="ch-name">DS News</span>
-            </button>
+                <span class="ch-name">DS News</span>            </button>
             <button class="ch-btn" data-ch="ch02" data-num="02" data-name="Vatican TV">
                 <span class="ch-num">02</span>
                 <span class="ch-name">Vatican TV</span>
@@ -321,22 +320,22 @@ body::before {
     </div>
 </div>
 
-<script>
+        <script>
 function updateClock() {
-    const now = new Date();
-    const time = now.toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour12: true });
-    document.getElementById('liveClock').textContent = `${time} PHT`;
+  const now = new Date();
+  const time = now.toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour12: true });
+  document.getElementById('liveClock').textContent = `${time} PHT`;
 }
 setInterval(updateClock, 1000);
 updateClock();
 
 const APTV_CHANNELS = {
-    ch01: { name: "DS News", type: "iframe", playlist: ["https://www.loc.gov/item/00694336/?&embed=resources"], currentIndex: 0 },
-    ch02: { name: "Vatican TV", type: "youtube", playlist: ["XmaLrgLUnTE"], currentIndex: 0 },
-    ch03: { name: "Cocomelon", type: "audio", playlist: ["high_cortisol.mp4","eyes_without_a_face.mp3"], currentIndex: 0 },
-    ch04: { name: "NASA TV", type: "audio", playlist: ["eyes_without_a_face.mp3"], currentIndex: 0 },
-    ch05: { name: "Presidential Information Office", type: "audio", playlist: ["eyes_without_a_face.mp3"], currentIndex: 0 },
-    ch06: { name: "Radio Veritas", type: "audio", playlist: ["ocean_deep.mp3"], currentIndex: 0 }
+  ch01: { name: "DS News", type: "iframe", playlist: ["https://www.loc.gov/item/00694336/?&embed=resources"], currentIndex: 0 },
+  ch02: { name: "Vatican TV", type: "youtube", playlist: ["NmjrfXO0mdk"], currentIndex: 0 },
+  ch03: { name: "Cocomelon", type: "audio", playlist: ["high_cortisol.mp4","eyes_without_a_face.mp3"], currentIndex: 0 },
+  ch04: { name: "NASA TV", type: "audio", playlist: ["eyes_without_a_face.mp3"], currentIndex: 0 },
+  ch05: { name: "Presidential Information Office", type: "audio", playlist: ["eyes_without_a_face.mp3"], currentIndex: 0 },
+  ch06: { name: "Radio Veritas", type: "audio", playlist: ["ocean_deep.mp3"], currentIndex: 0 }
 };
 
 let currentChannel = 'ch01';
@@ -352,212 +351,238 @@ const monitor = document.getElementById('monitor');
 const controlBar = document.getElementById('controlBar');
 let controlsTimeout;
 let userInteracted = false;
+
 monitor.addEventListener('click', (e) => {
-    if (!userInteracted) {
-        userInteracted = true;
-        Object.keys(players).forEach(k => {
-            if (players[k] && players[k].muted!== undefined) {
-                players[k].muted = (k!== currentChannel);
-                players[k].volume = volumeSlider.value;
-            }
-        });
-        updateMuteIcon();
-    }
-    if (e.target.closest('.ctrl-btn') || e.target.closest('.volume-slider')) return;
-    controlBar.classList.add('show');
-    clearTimeout(controlsTimeout);
-    controlsTimeout = setTimeout(() => controlBar.classList.remove('show'), 3000);
+  if (!userInteracted) {
+    userInteracted = true;
+    Object.keys(players).forEach(k => {
+      if (players[k] && players[k].muted!== undefined) {
+        players[k].muted = (k!== currentChannel);
+        players[k].volume = volumeSlider.value;
+      }
+    });
+    updateMuteIcon();
+  }
+  if (e.target.closest('.ctrl-btn') || e.target.closest('.volume-slider')) return;
+  controlBar.classList.add('show');
+  clearTimeout(controlsTimeout);
+  controlsTimeout = setTimeout(() => controlBar.classList.remove('show'), 3000);
 });
 
 function setStandby() {
-    onAirLed.classList.remove('active');
-    onAirText.textContent = 'STANDBY';
+  onAirLed.classList.remove('active');
+  onAirText.textContent = 'STANDBY';
 }
 
 function setOnAir() {
-    onAirLed.classList.add('active');
-    onAirText.textContent = 'ON AIR';
+  onAirLed.classList.add('active');
+  onAirText.textContent = 'ON AIR';
 }
 
 function startPoller(chKey) {
-    if (pollers[chKey]) clearInterval(pollers[chKey]);
-    const ch = APTV_CHANNELS[chKey];
-    if (ch.type!== 'video' && ch.type!== 'audio') return;
-
-    pollers[chKey] = setInterval(() => {
-        const player = players[chKey];
-        if (!player ||!player.duration) return;
-
-        if (player.paused &&!player.ended && player.readyState > 2) {
-            player.play().catch(()=>{});
-        }
-
-        if (player.currentTime >= player.duration - 0.15) {
-            clearInterval(pollers[chKey]);
-            nextTrack(chKey);
-        }
-    }, 250);
+  if (pollers[chKey]) clearInterval(pollers[chKey]);
+  const ch = APTV_CHANNELS[chKey];
+  if (ch.type!== 'video' && ch.type!== 'audio') return;
+  pollers[chKey] = setInterval(() => {
+    const player = players[chKey];
+    if (!player ||!player.duration) return;
+    if (player.paused &&!player.ended && player.readyState > 2) {
+      player.play().catch(()=>{});
+    }
+    if (player.currentTime >= player.duration - 0.15) {
+      clearInterval(pollers[chKey]);
+      nextTrack(chKey);
+    }
+  }, 250);
 }
 
 function createPlayer(chKey) {
-    const ch = APTV_CHANNELS[chKey];
-    const wrapper = document.querySelector(`.media-wrapper[data-ch="${chKey}"]`);
-    if (!wrapper) return;
-    wrapper.innerHTML = '';
-    const src = ch.playlist[ch.currentIndex];
-    let player;
+  const ch = APTV_CHANNELS[chKey];
+  const wrapper = document.querySelector(`.media-wrapper[data-ch="${chKey}"]`);
+  if (!wrapper) return;
+  wrapper.innerHTML = '';
+  const src = ch.playlist[ch.currentIndex];
+  let player;
 
-    if (ch.type === 'video' || ch.type === 'audio') {
-        player = document.createElement(ch.type);
-        player.src = src;
-        player.playsinline = true;
-        player.muted = true; // MNTV: Start muted for autoplay
-        player.autoplay = true;
-        player.preload = 'auto';
-
-        player.addEventListener('loadedmetadata', () => {
-            player.play().catch(e => console.log(chKey, 'blocked:', e));
-            startPoller(chKey);
-        });
-
-        if (ch.type === 'audio') { 
-    wrapper.classList.add('radio-ui'); // add class instead of inline style
-    wrapper.innerHTML = `
+  if (ch.type === 'video' || ch.type === 'audio') {
+    player = document.createElement(ch.type);
+    player.src = src;
+    player.playsinline = true;
+    player.muted = true;
+    player.autoplay = true;
+    player.preload = 'auto';
+    player.addEventListener('loadedmetadata', () => {
+      player.play().catch(e => console.log(chKey, 'blocked:', e));
+      startPoller(chKey);
+    });
+    if (ch.type === 'audio') {
+      wrapper.classList.add('radio-ui');
+      wrapper.innerHTML = `
         <div class="radio-display">
-            <div class="radio-header">AUDIO BROADCAST MODE</div>
-            <div class="radio-station">${ch.name}</div>
-            <div class="radio-led"></div>
-            <div class="radio-wave">
-                <span></span><span></span>
-            </div>
+          <div class="radio-header">AUDIO BROADCAST MODE</div>
+          <div class="radio-station">${ch.name}</div>
+          <div class="radio-led"></div>
+          <div class="radio-wave">
+            <span></span><span></span><span></span><span></span>
+          </div>
         </div>
-    `;
-}
-    } else if (ch.type === 'youtube') {
-        player = document.createElement('iframe');
-        player.src = `https://www.youtube.com/embed/${src}?autoplay=1&mute=1&controls=0&loop=1&playlist=${src}&playsinline=1`;
-        player.allow = "autoplay; encrypted-media";
-        player.allowFullscreen = true;
-    } else if (ch.type === 'iframe') {
-        player = document.createElement('iframe');
-        player.src = src;
+      `;
     }
+  }
+  else if (ch.type === 'youtube') {
+    // FIXED: Added modestbranding, rel=0, and unmute button
+    wrapper.innerHTML = `
+      <div class="yt-wrapper" style="position:relative;width:100%;height:100%;">
+        <iframe
+          id="yt-player-${chKey}"
+          src="https://www.youtube.com/embed/${src}?autoplay=1&mute=1&controls=0&loop=1&playlist=${src}&playsinline=1&modestbranding=1&rel=0"
+          frameborder="0"
+          allow="autoplay; encrypted-media"
+          allowfullscreen
+          style="width:100%;height:100%;border:0;">
+        </iframe>
 
-    players[chKey] = player;
-    wrapper.appendChild(player);
-    return player;
+        <button class="unmute-btn" onclick="unmuteYouTube('${chKey}', '${src}')"
+          style="position:absolute;bottom:20px;right:20px;z-index:20;padding:10px 16px;
+          background:rgba(0,0,0,0.7);color:white;border:none;border-radius:8px;cursor:pointer;
+          font-family:'Segoe UI',Arial;font-weight:600;">
+          🔊 Tap for sound
+        </button>
+      </div>
+    `;
+    player = document.getElementById(`yt-player-${chKey}`);
+    setOnAir();
+  }
+  else if (ch.type === 'iframe') {
+    player = document.createElement('iframe');
+    player.src = src;
+  }
+
+  players[chKey] = player;
+  wrapper.appendChild(player);
+  return player;
+}
+
+function unmuteYouTube(chKey, videoId) {
+  const wrapper = document.querySelector(`.media-wrapper[data-ch="${chKey}"]`);
+  const btn = wrapper.querySelector('.unmute-btn');
+  if (btn) btn.remove();
+
+  // Reload iframe with sound and controls
+  document.getElementById(`yt-player-${chKey}`).src =
+    `https://www.youtube.com/embed/${videoId}?autoplay=1&controls=1&loop=1&playlist=${videoId}&playsinline=1&modestbranding=1&rel=0`;
 }
 
 function initPlayers() {
-    Object.keys(APTV_CHANNELS).forEach(key => createPlayer(key));
+  Object.keys(APTV_CHANNELS).forEach(key => createPlayer(key));
 }
 
 function nextTrack(chKey) {
-    const ch = APTV_CHANNELS[chKey];
-    ch.currentIndex = (ch.currentIndex + 1) % ch.playlist.length;
-    createPlayer(chKey);
-    if (currentChannel === chKey && userInteracted) {
-        players[chKey].muted = false;
-        setOnAir();
-    }
+  const ch = APTV_CHANNELS[chKey];
+  ch.currentIndex = (ch.currentIndex + 1) % ch.playlist.length;
+  createPlayer(chKey);
+  if (currentChannel === chKey && userInteracted) {
+    players[chKey].muted = false;
+    setOnAir();
+  }
 }
 
 function switchChannel(channelKey) {
-    Object.keys(APTV_CHANNELS).forEach(key => {
-        const player = players[key];
-        if (player && player.muted!== undefined) {
-            player.muted = (key!== channelKey) ||!userInteracted;
-            if (player.paused) player.play().catch(()=>{});
-        }
-    });
-
-    document.querySelectorAll('.media-wrapper').forEach(w => w.classList.remove('active'));
-    const activeWrapper = document.querySelector(`.media-wrapper[data-ch="${channelKey}"]`);
-    if (activeWrapper) activeWrapper.classList.add('active');
-
-    const ch = APTV_CHANNELS[channelKey];
-    const player = players[channelKey];
-
-    if (!ch ||!ch.playlist ||!ch.playlist[ch.currentIndex]) {
-        setStandby();
-        muteBtn.disabled = true;
-        volumeSlider.disabled = true;
-        return;
+  Object.keys(APTV_CHANNELS).forEach(key => {
+    const player = players[key];
+    if (player && player.muted!== undefined) {
+      player.muted = (key!== channelKey) ||!userInteracted;
+      if (player.paused) player.play().catch(()=>{});
     }
+  });
 
-    if ((ch.type === 'video' || ch.type === 'audio') && player) {
-        player.volume = volumeSlider.value;
-        if (userInteracted) player.muted = false;
-        player.play().then(setOnAir).catch(setStandby);
-        muteBtn.disabled = false;
-        volumeSlider.disabled = false;
-    } else {
-        setOnAir();
-        muteBtn.disabled = true;
-        volumeSlider.disabled = true;
-    }
-    updateMuteIcon();
+  document.querySelectorAll('.media-wrapper').forEach(w => w.classList.remove('active'));
+  const activeWrapper = document.querySelector(`.media-wrapper[data-ch="${channelKey}"]`);
+  if (activeWrapper) activeWrapper.classList.add('active');
+
+  const ch = APTV_CHANNELS[channelKey];
+  const player = players[channelKey];
+
+  if (!ch ||!ch.playlist ||!ch.playlist[ch.currentIndex]) {
+    setStandby();
+    muteBtn.disabled = true;
+    volumeSlider.disabled = true;
+    return;
+  }
+
+  if ((ch.type === 'video' || ch.type === 'audio') && player) {
+    player.volume = volumeSlider.value;
+    if (userInteracted) player.muted = false;
+    player.play().then(setOnAir).catch(setStandby);
+    muteBtn.disabled = false;
+    volumeSlider.disabled = false;
+  } else {
+    setOnAir();
+    muteBtn.disabled = true;
+    volumeSlider.disabled = true;
+  }
+  updateMuteIcon();
 }
 
 muteBtn.onclick = () => {
-    userInteracted = true;
-    const player = players[currentChannel];
-    if (player && player.muted!== undefined) {
-        player.muted =!player.muted;
-        updateMuteIcon();
-    }
+  userInteracted = true;
+  const player = players[currentChannel];
+  if (player && player.muted!== undefined) {
+    player.muted =!player.muted;
+    updateMuteIcon();
+  }
 };
 
 function updateMuteIcon() {
-    const player = players[currentChannel];
-    if (player && player.muted!== undefined) {
-        if (player.muted || player.volume === 0) {
-            muteBtn.textContent = '🔇';
-        } else if (player.volume < 0.5) {
-            muteBtn.textContent = '🔉';
-        } else {
-            muteBtn.textContent = '🔊';
-        }
+  const player = players[currentChannel];
+  if (player && player.muted!== undefined) {
+    if (player.muted || player.volume === 0) {
+      muteBtn.textContent = '🔇';
+    } else if (player.volume < 0.5) {
+      muteBtn.textContent = '🔉';
     } else {
-        muteBtn.textContent = '🔊';
+      muteBtn.textContent = '🔊';
     }
+  } else {
+    muteBtn.textContent = '🔊';
+  }
 }
 
 volumeSlider.oninput = (e) => {
-    userInteracted = true;
-    const player = players[currentChannel];
-    if (player && player.muted!== undefined) {
-        player.volume = e.target.value;
-        player.muted = e.target.value == 0;
-        updateMuteIcon();
-    }
+  userInteracted = true;
+  const player = players[currentChannel];
+  if (player && player.muted!== undefined) {
+    player.volume = e.target.value;
+    player.muted = e.target.value == 0;
+    updateMuteIcon();
+  }
 };
 
 fsBtn.onclick = () => {
-!document.fullscreenElement? monitor.requestFullscreen() : document.exitFullscreen();
+ !document.fullscreenElement? monitor.requestFullscreen() : document.exitFullscreen();
 };
 
 document.addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT') return;
-    if (e.code === 'KeyM' &&!muteBtn.disabled) muteBtn.click();
-    if (e.code === 'KeyF') fsBtn.click();
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'KeyM' &&!muteBtn.disabled) muteBtn.click();
+  if (e.code === 'KeyF') fsBtn.click();
 });
 
 document.querySelectorAll('.ch-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        const ch = btn.dataset.ch;
-        const num = btn.dataset.num;
-        const name = btn.dataset.name;
-        document.querySelectorAll('.ch-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentChannel = ch;
-        chDisplay.textContent = `CH ${num} — ${name}`;
-        switchChannel(ch);
-    });
+  btn.addEventListener('click', () => {
+    const ch = btn.dataset.ch;
+    const num = btn.dataset.num;
+    const name = btn.dataset.name;
+    document.querySelectorAll('.ch-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentChannel = ch;
+    chDisplay.textContent = `CH ${num} — ${name}`;
+    switchChannel(ch);
+  });
 });
 
 initPlayers();
 switchChannel('ch01');
-</script>
+      </script>
 </body>
 </html>
